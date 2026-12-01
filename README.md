@@ -1,6 +1,6 @@
 # 🎓 Student Enrollment Management Automation
 
-![Banner Image Placeholder](./banner.png)
+![Banner Image Placeholder](./cover.png)
 
 <div align="center">
   <img src="https://img.shields.io/badge/n8n-FF6C37?style=for-the-badge&logo=n8n&logoColor=white" alt="n8n" />
