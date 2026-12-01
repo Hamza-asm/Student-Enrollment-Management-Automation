@@ -1,0 +1,349 @@
+{
+  "name": "Student Enrollment & Management Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "student-enrollment",
+        "options": {}
+      },
+      "id": "2f7d3bf3-c936-461d-8ed0-84fd70f0ad95",
+      "name": "Receive Form Submission",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "1e7d1d86-a677-4bec-a6f0-d0e7e537ff4f"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "student-name",
+              "name": "name",
+              "value": "={{ ($json.body?.name ?? $json.name ?? \"\").toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "student-email",
+              "name": "email",
+              "value": "={{ ($json.body?.email ?? $json.email ?? \"\").toString().trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "student-course",
+              "name": "course",
+              "value": "={{ ($json.body?.course ?? $json.course ?? \"\").toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "registered-at",
+              "name": "registeredAt",
+              "value": "={{ $now.toFormat(\"yyyy-MM-dd HH:mm:ss\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "98202f9d-4296-4169-a59a-276e0810128a",
+      "name": "Normalize Student Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.name !== \"\" && $json.course !== \"\" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": "",
+              "id": "8fa31526-2d1c-4f0e-a73f-dfbba090511a"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "19781ac1-59c9-42fb-9984-b11507c33100",
+      "name": "Is Submission Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1h9ucyd1RxOzpvfodS7MrhgjUQfp-fFSf2WYtyu8zG50",
+          "mode": "list",
+          "cachedResultName": "Student Enrollment",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1h9ucyd1RxOzpvfodS7MrhgjUQfp-fFSf2WYtyu8zG50/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Students",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Course": "={{ $json.course }}",
+            "Registered At": "={{ $json.registeredAt }}",
+            "Status": "Enrolled"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Registered At",
+              "displayName": "Registered At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b4f76e8a-de93-4216-b5bd-df1497091cb2",
+      "name": "Save Student to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "56yKFldYpffs1RNC",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Normalize Student Data').item.json.email }}",
+        "subject": "=Enrollment confirmed: {{ $(\"Normalize Student Data\").item.json.course }}",
+        "message": "=<p>Hi {{ $(\"Normalize Student Data\").item.json.name }},</p><p>Thank you for registering! Your enrollment in <strong>{{ $(\"Normalize Student Data\").item.json.course }}</strong> has been received and recorded.</p><p>We will contact you soon with further details.</p><p>Best regards,<br>The Admissions Team</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "52e8709a-7bea-400b-9494-107400a2ea32",
+      "name": "Send Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "webhookId": "c36cb186-295b-4626-a6fd-38eedd63246a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "a7CCdzxMhvkTcNw3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "hkalikhan12@gmail.com",
+        "subject": "=New student registration: {{ $(\"Normalize Student Data\").item.json.name }}",
+        "message": "=<p>A new student has registered.</p><ul><li><strong>Name:</strong> {{ $(\"Normalize Student Data\").item.json.name }}</li><li><strong>Email:</strong> {{ $(\"Normalize Student Data\").item.json.email }}</li><li><strong>Course:</strong> {{ $(\"Normalize Student Data\").item.json.course }}</li><li><strong>Time:</strong> {{ $(\"Normalize Student Data\").item.json.registeredAt }}</li></ul>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4600a3f6-dfc7-4e38-a43c-473cb120db45",
+      "name": "Notify Admin of New Registration",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "webhookId": "f682323f-0751-4c01-94e4-9534db9249ab",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "a7CCdzxMhvkTcNw3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "hkalikhan12@gmail.com",
+        "subject": "Invalid enrollment submission rejected",
+        "message": "=<p>A form submission failed validation and was not saved.</p><ul><li><strong>Name:</strong> {{ $json.name }}</li><li><strong>Email:</strong> {{ $json.email }}</li><li><strong>Course:</strong> {{ $json.course }}</li></ul>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4de63faa-dcc7-4fc3-99cb-c9830ae3bb36",
+      "name": "Alert Admin of Invalid Submission",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        192
+      ],
+      "webhookId": "8bee2658-86c8-4a61-94ed-f541148093a2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "a7CCdzxMhvkTcNw3",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Form Submission": {
+      "main": [
+        [
+          {
+            "node": "Normalize Student Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Student Data": {
+      "main": [
+        [
+          {
+            "node": "Is Submission Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Submission Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Student to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Admin of Invalid Submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Student to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "Notify Admin of New Registration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "e6bf888f-263f-4ae5-ad35-dd61bfb6c0fe",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9cb4e006246930549632886eec880f44c11a396f53241921ccea79e096470452"
+  },
+  "nodeGroups": [],
+  "id": "k39Dqlk4H4dCxfvb",
+  "tags": []
+}
